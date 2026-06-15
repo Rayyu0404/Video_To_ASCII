@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VASCII Studio - 影片轉 ASCII 字元動畫工具</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="stars-overlay"></div>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1 class="neon-text">VASCII <span class="accent-text">STUDIO</span></h1>
+            <p class="subtitle">將影片預渲染為極致細膩的 ASCII 字元藝術，支援本機 CMD 與網頁復古播放</p>
+        </header>
+
+        <!-- Main Content Grid -->
+        <main class="main-grid">
+            
+            <!-- Left Panel: Controls -->
+            <section class="control-panel glass-card">
+                <div class="panel-section">
+                    <h2 class="section-title"><span>1.</span> 影片來源</h2>
+                    
+                    <!-- Tab Selector -->
+                    <div class="tab-control">
+                        <button class="tab-btn active" data-tab="upload-tab">本地影片</button>
+                        <button class="tab-btn" data-tab="youtube-tab">YouTube 連結</button>
+                        <button class="tab-btn" data-tab="local-file-tab">載入 .vascii</button>
+                    </div>
+
+                    <!-- Tab Contents -->
+                    <div class="tab-content active" id="upload-tab">
+                        <div class="drag-drop-zone" id="drop-zone">
+                            <input type="file" id="file-input" accept="video/*" style="display: none;">
+                            <div class="drag-drop-inner">
+                                <span class="icon">📁</span>
+                                <p class="drag-text">拖放影片檔案至此，或 <span class="highlight">點擊瀏覽</span></p>
+                                <p class="file-info" id="selected-file-info">未選擇任何檔案</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="youtube-tab">
+                        <div class="youtube-input-group">
+                            <input type="text" id="yt-url" placeholder="請貼上 YouTube 影片網址 (e.g. https://youtu.be/...)" class="text-input">
+                            <button id="yt-analyze-btn" class="glow-btn btn-primary">解析連結</button>
+                        </div>
+                        
+                        <!-- YouTube Video Info Card (Dynamically shown) -->
+                        <div class="yt-info-card" id="yt-info-card" style="display: none;">
+                            <img src="" alt="Thumbnail" class="yt-thumbnail" id="yt-thumb">
+                            <div class="yt-details">
+                                <h3 class="yt-title" id="yt-title">影片標題</h3>
+                                <p class="yt-duration">長度: <span id="yt-len">0:00</span> 秒</p>
+                                <div class="form-group format-group">
+                                    <label for="yt-format">下載畫質:</label>
+                                    <select id="yt-format" class="select-input"></select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="local-file-tab">
+                        <div class="local-file-group">
+                            <p class="description">如果您已經有轉好的 `.vascii` 檔案，可以直接上傳並在右側 CRT 播放器中播放。</p>
+                            <input type="file" id="vascii-file-input" accept=".vascii" style="display: none;">
+                            <button id="vascii-load-btn" class="glow-btn btn-secondary w-100">
+                                <span>📂</span> 選擇並載入 .vascii 檔案
+                            </button>
+                            <p class="file-info" id="loaded-vascii-info">未載入任何檔案</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Parameters Section -->
+                <div class="panel-section">
+                    <h2 class="section-title"><span>2.</span> 轉換參數設定</h2>
+                    <div class="settings-grid">
+                        
+                        <div class="form-group">
+                            <label for="param-width">
+                                寬度解析度 (字元數): 
+                                <span class="val-display" id="val-width">100</span>
+                            </label>
+                            <div class="range-container">
+                                <span class="range-min">80</span>
+                                <input type="range" id="param-width" min="80" max="150" step="5" value="100" class="range-input">
+                                <span class="range-max">150</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="param-fps">
+                                FPS 限制 (0 為無限制):
+                                <span class="val-display" id="val-fps">0</span>
+                            </label>
+                            <div class="range-container">
+                                <span class="range-min">0</span>
+                                <input type="range" id="param-fps" min="0" max="30" step="5" value="0" class="range-input">
+                                <span class="range-max">30</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="param-color-mode">色彩模式</label>
+                            <select id="param-color-mode" class="select-input">
+                                <option value="grayscale_on_black" selected>黑白 (Grayscale on Black)</option>
+                                <option value="true_color_on_black">彩色 (True Color on Black)</option>
+                                <option value="inverted_grayscale_on_black">反向黑白 (Inverted Grayscale on Black)</option>
+                                <option value="inverted_color_on_black">反向彩色 (Inverted Color on Black)</option>
+                                <option value="matrix_green">綠色矩陣 (Matrix Green)</option>
+                                <option value="black_on_white">白底黑字 (Black on White)</option>
+                                <option value="true_color_on_white">白底彩字 (True Color on White)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="param-chars">字元集 (由暗至亮)</label>
+                            <div class="char-preset-container">
+                                <input type="text" id="param-chars" value="@%#*+=-:. " class="text-input font-mono">
+                                <select id="char-presets" class="select-input select-sm">
+                                    <option value="@%#*+=-:. ">預設 (10字)</option>
+                                    <option value="MNHQ$OC?7>!:-;. ">豐富 (16字)</option>
+                                    <option value="@#8&o:*. ">簡化 (8字)</option>
+                                    <option value="█■▓▒░ ">區塊填充</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group checkbox-group">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="param-sobel">
+                                <span class="slider"></span>
+                            </label>
+                            <label for="param-sobel" class="toggle-label">
+                                Sobel 邊緣強化
+                                <span class="tooltip-icon" title="啟用 Sobel 算子進行邊緣檢測，可使 ASCII 線條邊界更清晰">?</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Processing & Action Section -->
+                <div class="panel-section action-section">
+                    <button id="convert-btn" class="glow-btn btn-action w-100 disabled" disabled>
+                        <span>⚡</span> 開始轉換影片
+                    </button>
+
+                    <!-- Progress Indicator -->
+                    <div class="progress-container" id="progress-container" style="display: none;">
+                        <div class="progress-status">
+                            <span id="progress-text">準備上傳影片...</span>
+                            <span id="progress-percent">0%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="progress-bar-fill"></div>
+                        </div>
+                        <div class="loading-dots" id="loading-spinner">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+
+                    <!-- Success Action Buttons -->
+                    <div class="success-actions" id="success-actions" style="display: none;">
+                        <button id="download-btn" class="glow-btn btn-success">
+                            <span>⬇</span> 下載 .vascii 檔案
+                        </button>
+                        <button id="play-cmd-btn" class="glow-btn btn-accent">
+                            <span>🖥</span> 在 CMD 中播放
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: CRT Terminal Player -->
+            <section class="preview-panel glass-card">
+                <div class="panel-header-bar">
+                    <div class="terminal-dots">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                    </div>
+                    <div class="terminal-title">CRT TERMINAL PREVIEW</div>
+                    <div class="terminal-status-light" id="play-status-light">IDLE</div>
+                </div>
+
+                <!-- CRT Monitor Area -->
+                <div class="crt-monitor" id="crt-monitor">
+                    <div class="crt-screen" id="crt-screen">
+                        <div class="scanlines"></div>
+                        <div class="crt-glow"></div>
+                        <!-- ASCII Output Pre -->
+                        <pre id="ascii-output" class="grayscale_on_black">
+  __      __    _    ___  ___ ___ ___ 
+  \ \    / /   /_\  / __|/ __|_ _|_ _|
+   \ \/\/ /   / _ \ \__ \ (__ | | | | 
+    \_/\_/   /_/ \_\|___/\___|___|___|
+                                      
+  << 請在左側設定並轉換影片，或載入本地 .vascii 檔案 >>
+  << 轉換完成後，將在此 CRT 螢幕中預覽影音同步播放 >>
+                        </pre>
+                    </div>
+                </div>
+
+                <!-- Player Controls -->
+                <div class="player-controls">
+                    <button id="play-btn" class="play-btn" disabled>▶</button>
+                    <div class="player-timeline">
+                        <input type="range" id="timeline-slider" min="0" max="100" value="0" class="timeline-slider" disabled>
+                        <div class="time-display">
+                            <span id="current-time">00:00</span> / <span id="total-time">00:00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="player-info-footer" id="player-metadata" style="visibility: hidden;">
+                    <div class="meta-item">標題: <span id="meta-title">-</span></div>
+                    <div class="meta-item">解析度: <span id="meta-resolution">-</span></div>
+                    <div class="meta-item">FPS: <span id="meta-fps">-</span></div>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="app-footer">
+            <p>© 2026 VASCII Studio. Designed with Glassmorphism & Retro-Futurism.</p>
+        </footer>
+    </div>
+    <script src="/static/app.js"></script>
+</body>
+</html>

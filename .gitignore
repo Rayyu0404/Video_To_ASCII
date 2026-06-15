@@ -1,0 +1,20 @@
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Temporary files
+temp/*
+!temp/.gitkeep
+
+# Generated outputs (ignore all except the Bad Apple demo and .gitkeep)
+output/*
+!output/bad_apple_150x61.vascii
+!output/.gitkeep
+
+# Reference repositories
+ASCII-Video-source/
+
+# IDE settings
+.vscode/
+.idea/
